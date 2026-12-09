@@ -12,6 +12,13 @@ public class Hazard : MonoBehaviour
     public HazardMode mode = HazardMode.Damage;
     public int damage = 1;
 
+    Collider2D hazardCollider;
+
+    void Awake()
+    {
+        hazardCollider = GetComponent<Collider2D>();
+    }
+
     void OnTriggerEnter2D(Collider2D other) => TryHurt(other);
 
     // OnTriggerStay permite volver a dañar si el jugador sigue encima al terminar la invulnerabilidad.
@@ -29,9 +36,16 @@ public class Hazard : MonoBehaviour
         }
         else
         {
-            // El punto de origen del daño es el punto más cercano del obstáculo, para empujar en la dirección correcta.
-            Vector2 source = other.ClosestPoint(transform.position);
-            source = new Vector2(source.x, other.bounds.min.y - 0.5f);
+            // Usa el collider del obstáculo (no su transform, que en un Tilemap está en el origen)
+            // para empujar en sentido contrario al contacto; si el centro ya coincide, empuja hacia atrás.
+            Vector2 playerPos = other.transform.position;
+            Vector2 source = hazardCollider != null
+                ? hazardCollider.ClosestPoint(playerPos)
+                : (Vector2)transform.position;
+            if (Mathf.Abs(playerPos.x - source.x) < 0.05f)
+            {
+                source = playerPos;
+            }
             health.TakeDamage(damage, source);
         }
     }

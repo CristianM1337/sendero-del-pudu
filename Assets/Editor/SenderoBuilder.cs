@@ -176,11 +176,13 @@ public static partial class SenderoBuilder
             Set(ti.alphaIsTransparency, true, v => ti.alphaIsTransparency = v);
 
             bool background = path.Contains("/Backgrounds/");
-            Set(ti.wrapMode, background ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, v => ti.wrapMode = v);
+            bool singleLandmark = path.EndsWith("sol_atardecer.png") || path.EndsWith("volcan_austral.png");
+            Set(ti.wrapMode, (background && !singleLandmark) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, v => ti.wrapMode = v);
 
-            // Personajes: pivote en los pies para que se apoyen correctamente en el suelo.
+            // Personajes y flora orgánica: pivote en la base para apoyarse a ras del suelo.
             Vector2? pivot = null;
-            if (path.Contains("/Pudu/")) pivot = new Vector2(0.5f, 3f / 24f);
+            if (path.Contains("/Pudu/") || path.Contains("/Sprites/Enemies/")) pivot = new Vector2(0.5f, 3f / 24f);
+            else if (path.Contains("/Environment/arbol_") || path.Contains("/Environment/arbusto_")) pivot = new Vector2(0.5f, 0f);
             else if (path.Contains(Art.EnemyFolderMarker)) pivot = new Vector2(0.5f, 0f);
 
             var settings = new TextureImporterSettings();
@@ -217,10 +219,13 @@ public static partial class SenderoBuilder
         public Sprite fireOff;
         public Sprite[] fireOn;
         public Sprite maqui;
-        public Sprite sky, mountains, forest;
+        public Sprite sky, sun, volcano, mountains, forest;
 
         public Sprite grassL, grassM, grassR, dirtL, dirtM, dirtR, grassSingle;
+        public Sprite dirtAlt1, dirtAlt2, dirtAlt3;
         public Sprite plankL, plankM, plankR;
+        public Sprite pillarTop, pillarMid;
+        public Sprite[] trees, bushes;
         public Sprite spikes, water, waterTop;
         public Sprite heartFull, heartEmpty;
         public Sprite[] enemyA, enemyB;
@@ -268,6 +273,8 @@ public static partial class SenderoBuilder
             fireOn = Enumerable.Range(0, 3).Select(i => S($"{props}fogata_{i}.png")).ToArray(),
             maqui = S(props + "maqui.png"),
             sky = S(bg + "cielo_atardecer.png"),
+            sun = S(bg + "sol_atardecer.png"),
+            volcano = S(bg + "volcan_austral.png"),
             mountains = S(bg + "cordillera_volcan.png"),
             forest = S(bg + "bosque_nativo.png"),
             music = A("Assets/Audio/Music/bosque_ambiente_loop.wav"),
@@ -282,6 +289,7 @@ public static partial class SenderoBuilder
     class TileSet
     {
         public TileBase grassL, grassM, grassR, dirtL, dirtM, dirtR, grassSingle;
+        public TileBase dirtAlt1, dirtAlt2, dirtAlt3;
         public TileBase plankL, plankM, plankR;
         public TileBase spikes, water, waterTop;
     }
@@ -312,6 +320,9 @@ public static partial class SenderoBuilder
             dirtL = MakeTile("Suelo_TierraIzq", a.dirtL, Tile.ColliderType.Grid),
             dirtM = MakeTile("Suelo_Tierra", a.dirtM, Tile.ColliderType.Grid),
             dirtR = MakeTile("Suelo_TierraDer", a.dirtR, Tile.ColliderType.Grid),
+            dirtAlt1 = MakeTile("Suelo_TierraVar1", a.dirtAlt1, Tile.ColliderType.Grid),
+            dirtAlt2 = MakeTile("Suelo_TierraVar2", a.dirtAlt2, Tile.ColliderType.Grid),
+            dirtAlt3 = MakeTile("Suelo_TierraVar3", a.dirtAlt3, Tile.ColliderType.Grid),
             plankL = MakeTile("Puente_Izq", a.plankL, Tile.ColliderType.Grid),
             plankM = MakeTile("Puente", a.plankM, Tile.ColliderType.Grid),
             plankR = MakeTile("Puente_Der", a.plankR, Tile.ColliderType.Grid),
@@ -489,7 +500,9 @@ public static partial class SenderoBuilder
             cp.litFrames = a.fireOn;
             cp.spawnOffset = new Vector2(0.9f, 0.2f);
 
-            // Luz cálida que se nota al encender la fogata.
+            // Luz cálida 2D que se enciende al activar la fogata.
+            cp.fireLight = AddWarmLight(go, new Color(1f, 0.66f, 0.30f), 1.05f, 4.6f, new Vector3(0f, 0.8f, 0f));
+            cp.fireLight.enabled = false;
             p.checkpoint = SavePrefab(go, "Checkpoint_Fogata");
         }
 
@@ -601,8 +614,15 @@ public static partial class SenderoBuilder
         var hazardTm = MakeTilemap("Obstaculos", "Escenario", 2, 0);
         var waterTm = MakeTilemap("Agua", "Frente", 0, 0);
         var decorTm = MakeTilemap("Decoracion", "Props", -5, 0);
+        var supportTm = MakeTilemap("Soportes", "Fondo", 12, 0);
+        // Sube los pilares 6 px para que el travesaño superior calce a ras bajo el tablón de la pasarela.
+        supportTm.transform.localPosition = new Vector3(0f, 6f / PPU, 0f);
 
-        layout.Paint(groundTm, platformTm, hazardTm, waterTm, decorTm, t, a);
+        // Terreno húmedo valdiviano y pasarelas propias ya vienen armonizados en paleta.
+        decorTm.color = new Color(0.86f, 0.92f, 0.84f, 1f);
+        waterTm.color = new Color(0.72f, 0.88f, 0.96f, 0.90f);
+
+        layout.Paint(groundTm, platformTm, hazardTm, waterTm, decorTm, supportTm, world.transform, t, a);
 
         // Colisiones del suelo: TilemapCollider2D + CompositeCollider2D (sin aristas internas).
         AddCompositeCollider(groundTm.gameObject, false);
@@ -619,7 +639,7 @@ public static partial class SenderoBuilder
         var fz = fallZone.AddComponent<BoxCollider2D>();
         fz.isTrigger = true;
         fz.size = new Vector2(layout.Width + 20, 6f);
-        fz.offset = new Vector2(layout.Width / 2f, -2.2f);
+        fz.offset = new Vector2(layout.Width / 2f, -1.3f);
         fallZone.AddComponent<Hazard>().mode = Hazard.HazardMode.InstantKill;
 
         // ---------- Fondo con parallax ----------
@@ -686,8 +706,8 @@ public static partial class SenderoBuilder
         // ---------- Cámara inteligente (Cinemachine) ----------
         SetupCamera(player.transform, layout, world.transform);
 
-        // ---------- Luz global 2D ----------
-        EnsureGlobalLight(new Color(1f, 0.96f, 0.92f), 1f);
+        // ---------- Luz global 2D (atardecer cálido para que destaquen las fogatas) ----------
+        EnsureGlobalLight(new Color(0.96f, 0.91f, 0.88f), 0.92f);
 
         // ---------- Interfaz ----------
         BuildLevelUI(a, player.GetComponent<PlayerHealth>());
@@ -724,11 +744,11 @@ public static partial class SenderoBuilder
         var root = new GameObject("Fondo_Parallax");
         root.transform.SetParent(parent);
 
-        void Layer(string name, Sprite sprite, int order, float px, float py, float y, float scale)
+        void TiledLayer(string name, Sprite sprite, int order, float px, float py, float y, float scale)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root.transform);
-            go.transform.position = new Vector3(-10f, y, 0f);
+            go.transform.position = new Vector3(-20f, y, 0f);
             go.transform.localScale = Vector3.one * scale;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
@@ -736,20 +756,36 @@ public static partial class SenderoBuilder
             sr.tileMode = SpriteTileMode.Continuous;
             float w = sprite.rect.width / PPU;
             float h = sprite.rect.height / PPU;
-            int repeats = Mathf.CeilToInt((layout.Width + 60f) / (w * scale)) + 1;
+            int repeats = Mathf.CeilToInt((layout.Width + 80f) / (w * scale)) + 1;
             sr.size = new Vector2(w * repeats, h);
             sr.sortingLayerName = "Fondo";
             sr.sortingOrder = order;
-            // El pivote del sprite está al centro: se desplaza para que comience en x = -10.
             go.transform.position += new Vector3(sr.size.x * scale / 2f, 0f, 0f);
             var pl = go.AddComponent<ParallaxLayer>();
             pl.parallaxX = px;
             pl.parallaxY = py;
         }
 
-        Layer("Cielo", a.sky, 0, 0.95f, 0.9f, 7f, 1f);
-        Layer("Cordillera_Volcan", a.mountains, 1, 0.75f, 0.6f, 6f, 1f);
-        Layer("Bosque_Nativo", a.forest, 2, 0.45f, 0.35f, 4.5f, 1f);
+        void SingleLandmark(string name, Sprite sprite, int order, float px, float py, Vector3 pos, float scale)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root.transform);
+            go.transform.position = pos;
+            go.transform.localScale = Vector3.one * scale;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingLayerName = "Fondo";
+            sr.sortingOrder = order;
+            var pl = go.AddComponent<ParallaxLayer>();
+            pl.parallaxX = px;
+            pl.parallaxY = py;
+        }
+
+        TiledLayer("Cielo", a.sky, 0, 0.94f, 0.90f, 8.8f, 1.05f);
+        SingleLandmark("Sol_Atardecer", a.sun, 1, 0.96f, 0.90f, new Vector3(11.5f, 8.2f, 0f), 1.15f);
+        SingleLandmark("Volcan_Austral", a.volcano, 2, 0.86f, 0.72f, new Vector3(16.0f, 8.5f, 0f), 1.12f);
+        TiledLayer("Cordillera", a.mountains, 3, 0.74f, 0.58f, 7.2f, 1.0f);
+        TiledLayer("Bosque_Nativo", a.forest, 4, 0.48f, 0.35f, 6.2f, 1.0f);
     }
 
     static AudioManager CreateAudioManager(ArtSet a, Transform parent)
@@ -785,7 +821,7 @@ public static partial class SenderoBuilder
         }
         cam.orthographic = true;
         cam.orthographicSize = 6.5f;
-        cam.backgroundColor = new Color(0.47f, 0.5f, 0.7f);
+        cam.backgroundColor = new Color(0.21f, 0.24f, 0.45f);
         cam.transform.position = new Vector3(layout.StartPosition.x, layout.StartPosition.y + 2f, -10f);
         if (cam.GetComponent<CinemachineBrain>() == null) cam.gameObject.AddComponent<CinemachineBrain>();
 
@@ -820,11 +856,11 @@ public static partial class SenderoBuilder
         look.IgnoreY = true;
         composer.Lookahead = look;
         var comp = composer.Composition;
-        comp.ScreenPosition = new Vector2(-0.12f, 0.1f);
+        comp.ScreenPosition = new Vector2(-0.12f, 0.18f);
         comp.DeadZone.Enabled = true;
         comp.DeadZone.Size = new Vector2(0.12f, 0.18f);
         composer.Composition = comp;
-        composer.TargetOffset = new Vector3(0f, 1f, 0f);
+        composer.TargetOffset = new Vector3(0f, 1.8f, 0f);
 
         var confiner = vcamGo.AddComponent<CinemachineConfiner2D>();
         confiner.BoundingShape2D = poly;
@@ -846,6 +882,22 @@ public static partial class SenderoBuilder
         // La luz global debe afectar a todas las Sorting Layers (las nuevas no se incluyen por defecto).
         global.targetSortingLayers = SortingLayer.layers.Select(l => l.id).ToArray();
         EditorUtility.SetDirty(global);
+    }
+
+    static Light2D AddWarmLight(GameObject parent, Color color, float intensity, float outerRadius, Vector3 localOffset = default)
+    {
+        var lgo = new GameObject("Luz_Calida");
+        lgo.transform.SetParent(parent.transform, false);
+        lgo.transform.localPosition = localOffset;
+        var light = lgo.AddComponent<Light2D>();
+        light.lightType = Light2D.LightType.Point;
+        light.color = color;
+        light.intensity = intensity;
+        light.pointLightOuterRadius = outerRadius;
+        light.pointLightInnerRadius = outerRadius * 0.25f;
+        light.falloffIntensity = 0.65f;
+        light.targetSortingLayers = SortingLayer.layers.Select(l => l.id).ToArray();
+        return light;
     }
 
     // ------------------------------------------------------------------
@@ -1027,40 +1079,61 @@ public static partial class SenderoBuilder
         cam.orthographic = true;
         cam.orthographicSize = 6f;
         cam.transform.position = new Vector3(0, 6f, -10f);
-        cam.backgroundColor = new Color(0.47f, 0.5f, 0.7f);
+        cam.backgroundColor = new Color(0.21f, 0.24f, 0.45f);
 
-        // Fondo estático con las mismas capas del nivel.
-        void Bg(string name, Sprite s, int order, float y)
+        // Fondo panorámico orgánico: cielo sin costuras, sol único, volcán austral, cordillera y bosque nativo.
+        void BgTiled(string name, Sprite s, int order, float y, float xOffset = 0f)
         {
             var go = new GameObject(name);
-            go.transform.position = new Vector3(0, y, 0);
+            go.transform.position = new Vector3(xOffset, y, 0);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = s;
             sr.drawMode = SpriteDrawMode.Tiled;
-            sr.size = new Vector2(s.rect.width / PPU * 2f, s.rect.height / PPU);
+            sr.size = new Vector2(s.rect.width / PPU * 3f, s.rect.height / PPU);
             sr.sortingLayerName = "Fondo";
             sr.sortingOrder = order;
         }
-        Bg("Cielo", a.sky, 0, 7f);
-        Bg("Cordillera_Volcan", a.mountains, 1, 6f);
-        Bg("Bosque_Nativo", a.forest, 2, 4.5f);
+        void BgSingle(string name, Sprite s, int order, Vector3 pos, float scale = 1f)
+        {
+            var go = new GameObject(name);
+            go.transform.position = pos;
+            go.transform.localScale = Vector3.one * scale;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = s;
+            sr.sortingLayerName = "Fondo";
+            sr.sortingOrder = order;
+        }
+        BgTiled("Cielo", a.sky, 0, 5.4f, 4.2f);
+        BgSingle("Sol_Atardecer", a.sun, 1, new Vector3(5.2f, 5.1f, 0f), 1.12f);
+        BgSingle("Volcan_Austral", a.volcano, 2, new Vector3(-0.8f, 4.7f, 0f), 1.0f);
+        BgTiled("Cordillera", a.mountains, 3, 5.6f, -6f);
+        BgTiled("Bosque_Nativo", a.forest, 4, 5.7f, -4f);
 
         var pudu = new GameObject("Pudu_Menu");
-        pudu.transform.position = new Vector3(-5f, 0.45f, 0f);
+        pudu.transform.position = new Vector3(-5.0f, 0.9f, 0f);
         pudu.transform.localScale = Vector3.one * 2.5f;
         var psr = pudu.AddComponent<SpriteRenderer>();
         psr.sprite = a.puduIdle[0];
         psr.sortingLayerName = "Personajes";
+        var pfb = pudu.AddComponent<SpriteFlipbook>();
+        pfb.frames = a.puduIdle;
+        pfb.framesPerSecond = 2f;
 
-        EnsureGlobalLight(Color.white, 1f);
+        EnsureGlobalLight(new Color(0.98f, 0.94f, 0.90f), 1f);
         var audio = CreateAudioManager(a, null);
 
         var canvas = CreateCanvas("Canvas_Menu");
         var menu = canvas.AddComponent<MainMenu>();
         menu.levelSceneName = "Level1_Bosque";
 
-        Label(canvas.transform, "Titulo", "Sendero del Pudú", 120, new Vector2(0.5f, 1f), new Vector2(0, -170), new Vector2(1500, 170));
-        Label(canvas.transform, "Subtitulo", "Un viaje por el bosque nativo del sur de Chile", 42, new Vector2(0.5f, 1f), new Vector2(0, -270), new Vector2(1500, 70));
+        // Título y subtítulo en la franja oscura superior del cielo, con sombra para máximo contraste.
+        var titleShadow = Label(canvas.transform, "Titulo_Sombra", "Sendero del Pudú", 118, new Vector2(0.5f, 1f), new Vector2(5, -115), new Vector2(1500, 160));
+        titleShadow.color = new Color(0.10f, 0.06f, 0.09f, 0.85f);
+        Label(canvas.transform, "Titulo", "Sendero del Pudú", 118, new Vector2(0.5f, 1f), new Vector2(0, -110), new Vector2(1500, 160));
+
+        var subShadow = Label(canvas.transform, "Subtitulo_Sombra", "Un viaje por el bosque nativo del sur de Chile", 40, new Vector2(0.5f, 1f), new Vector2(3, -206), new Vector2(1500, 70));
+        subShadow.color = new Color(0.10f, 0.06f, 0.09f, 0.85f);
+        Label(canvas.transform, "Subtitulo", "Un viaje por el bosque nativo del sur de Chile", 40, new Vector2(0.5f, 1f), new Vector2(0, -203), new Vector2(1500, 70));
 
         var buttons = new GameObject("Botones", typeof(RectTransform));
         SetRect(buttons, canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(300, -80), new Vector2(420, 400));

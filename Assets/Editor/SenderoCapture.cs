@@ -20,11 +20,11 @@ public static class SenderoCapture
         // Vista general (todo el nivel, del Punto A al Punto B).
         Render("00_vista_general.png", new Vector3(95f, 8f, -10f), 11.5f, 3900, 420, false);
 
-        // Tramos a escala de juego.
+        // Tramos a escala de juego (encuadre más alto para lucir el bosque húmedo).
         float[] xs = { 8, 28, 45, 60, 75, 92, 110, 128, 145, 165, 186 };
         for (int i = 0; i < xs.Length; i++)
         {
-            Render($"{i + 1:00}_tramo_x{xs[i]:000}.png", new Vector3(xs[i], 7.5f, -10f), 6.5f, 1600, 900);
+            Render($"{i + 1:00}_tramo_x{xs[i]:000}.png", new Vector3(xs[i], 8.5f, -10f), 6.5f, 1600, 900);
         }
         Debug.Log("[Sendero] Capturas guardadas en " + Path.GetFullPath(OutDir));
     }
@@ -39,7 +39,7 @@ public static class SenderoCapture
         cam.orthographicSize = orthoSize;
         cam.transform.position = pos;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.47f, 0.5f, 0.7f);
+        cam.backgroundColor = new Color(0.21f, 0.24f, 0.45f);
 
         // Las capas de parallax se ubican como si la cámara del juego estuviera aquí.
         var main = Camera.main;

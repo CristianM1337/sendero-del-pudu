@@ -124,6 +124,16 @@ public class UIManager : MonoBehaviour
         toastRoutine = StartCoroutine(ToastRoutine(message));
     }
 
+    public void HideToast()
+    {
+        if (toastRoutine != null)
+        {
+            StopCoroutine(toastRoutine);
+            toastRoutine = null;
+        }
+        if (toastGroup != null) toastGroup.alpha = 0f;
+    }
+
     IEnumerator ToastRoutine(string message)
     {
         toastText.text = message;
@@ -148,6 +158,7 @@ public class UIManager : MonoBehaviour
 
     void ShowGameOver()
     {
+        HideToast();
         SetPanel(gameOverPanel, true);
         Select(respawnButton);
     }
@@ -168,6 +179,7 @@ public class UIManager : MonoBehaviour
     public void ShowVictory()
     {
         finished = true;
+        HideToast();
         float seconds = Time.time - levelStartTime;
         if (victoryStatsText != null)
         {

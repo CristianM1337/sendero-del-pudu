@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Fogata del sendero (checkpoint). Al tocarla se enciende, guarda la posición
@@ -13,6 +14,8 @@ public class Checkpoint : MonoBehaviour
     public Sprite unlitSprite;
     public Sprite[] litFrames;
     public float framesPerSecond = 8f;
+    [Tooltip("Luz cálida 2D que se enciende al activar la fogata (opcional).")]
+    public Light2D fireLight;
     [Tooltip("Desplazamiento del punto de reaparición respecto a la fogata.")]
     public Vector2 spawnOffset = new Vector2(0f, 0.6f);
 
@@ -24,13 +27,22 @@ public class Checkpoint : MonoBehaviour
     void Start()
     {
         if (fireRenderer != null && unlitSprite != null) fireRenderer.sprite = unlitSprite;
+        if (fireLight != null) fireLight.enabled = IsLit;
     }
 
     void Update()
     {
-        if (!IsLit || fireRenderer == null || litFrames == null || litFrames.Length == 0) return;
+        if (!IsLit) return;
         animTimer += Time.deltaTime;
-        fireRenderer.sprite = litFrames[Mathf.FloorToInt(animTimer * framesPerSecond) % litFrames.Length];
+        if (fireRenderer != null && litFrames != null && litFrames.Length > 0)
+        {
+            fireRenderer.sprite = litFrames[Mathf.FloorToInt(animTimer * framesPerSecond) % litFrames.Length];
+        }
+        if (fireLight != null)
+        {
+            fireLight.enabled = true;
+            fireLight.intensity = 1.05f + Mathf.Sin(animTimer * 8.5f) * 0.14f;
+        }
     }
 
     void OnTriggerEnter2D(Collider2D other)

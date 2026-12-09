@@ -48,6 +48,7 @@ public class PlayerController : MonoBehaviour
     float animTimer;
     float inputX;
     bool jumpHeld;
+    bool isPlayerJumping;
     Collider2D groundCollider;
 
     void Awake()
@@ -75,10 +76,15 @@ public class PlayerController : MonoBehaviour
             Jump();
         }
 
-        // Salto variable: si se suelta el botón mientras sube, se corta el salto.
-        if (!jumpHeld && rb.linearVelocity.y > 0f)
+        // Salto variable: si se suelta el botón mientras sube en un salto propio, se corta una sola vez.
+        if (isPlayerJumping && !jumpHeld && rb.linearVelocity.y > 0f)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * jumpCutMultiplier);
+            isPlayerJumping = false;
+        }
+        else if (isPlayerJumping && rb.linearVelocity.y <= 0f)
+        {
+            isPlayerJumping = false;
         }
 
         if (inputX > 0.01f) SetFacing(1);
@@ -145,12 +151,14 @@ public class PlayerController : MonoBehaviour
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
         jumpBufferCounter = 0f;
         coyoteCounter = 0f;
+        isPlayerJumping = true;
         AudioManager.Play(SfxType.Jump);
     }
 
     /// <summary>Rebote al pisar un enemigo.</summary>
     public void Bounce(float force)
     {
+        isPlayerJumping = false;
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, force);
     }
 
@@ -193,8 +201,9 @@ public class PlayerController : MonoBehaviour
     /// <summary>Empuje al recibir daño; bloquea el control un instante.</summary>
     public void Knockback(Vector2 sourcePosition, float force = 7f, float duration = 0.25f)
     {
-        float dir = Mathf.Sign(transform.position.x - sourcePosition.x);
-        if (dir == 0f) dir = -FacingDirection;
+        float dx = transform.position.x - sourcePosition.x;
+        float dir = Mathf.Abs(dx) < 0.05f ? -FacingDirection : Mathf.Sign(dx);
+        isPlayerJumping = false;
         rb.linearVelocity = new Vector2(dir * force, force * 0.9f);
         knockbackTimer = duration;
     }
@@ -206,6 +215,7 @@ public class PlayerController : MonoBehaviour
         {
             inputX = 0f;
             jumpBufferCounter = 0f;
+            isPlayerJumping = false;
         }
     }
 
@@ -215,6 +225,7 @@ public class PlayerController : MonoBehaviour
         knockbackTimer = 0f;
         coyoteCounter = 0f;
         jumpBufferCounter = 0f;
+        isPlayerJumping = false;
     }
 
     void OnDrawGizmosSelected()

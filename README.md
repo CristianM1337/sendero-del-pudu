@@ -29,15 +29,15 @@ esquivando zarzamoras, quebradas y enemigos, y encendiendo fogatas que sirven de
 | Indicador | Implementación | Dónde |
 |---|---|---|
 | Movimientos | Caminar con aceleración, salto variable, *coyote time*, *jump buffer*, GroundCheck y giro del sprite | `Scripts/Player/PlayerController.cs` |
-| Escenario | Tilemap de bosque + fondo con parallax (cielo al atardecer, volcán nevado, araucarias y coigües) | `Scenes/Level1_Bosque`, `Scripts/Level/ParallaxLayer.cs` |
-| Diseño de niveles | Nivel A → B de ~200 tiles en 3 zonas, ruta alta / ruta baja, frutos opcionales, plataforma móvil | `Editor/LevelLayout.cs` |
+| Escenario | Tilemap propio de bosque húmedo valdiviano (pasto musgoso y tierra oscura) + fondo panorámico con parallax (atardecer, sol único, volcán austral, cordillera y bosque nativo) | `Scenes/Level1_Bosque`, `Scripts/Level/ParallaxLayer.cs` |
+| Diseño de niveles | Nivel A → B de ~200 tiles con relieve orgánico en 3 zonas, ruta alta en el dosel con pasarelas de madera nativa, ruta baja, arcos de maqui y plataforma móvil sobre la quebrada | `Editor/LevelLayout.cs` |
 | Colisiones | `TilemapCollider2D` + `CompositeCollider2D`, puentes de un solo sentido (`PlatformEffector2D`), `CapsuleCollider2D` con material sin fricción, Triggers | Prefab `Pudu`, Tilemaps `Suelo` / `Plataformas` |
 | Cámara inteligente | Cinemachine 3: `CinemachinePositionComposer` (damping, zona muerta, *lookahead*) + `CinemachineConfiner2D` | `CM Camara Inteligente` |
 | Interfaz gráfica | HUD en esquinas (corazones, frutos), avisos breves, paneles de Game Over, Victoria y Pausa, menú principal | `Scripts/Managers/UIManager.cs`, `MainMenu.cs` |
 | Sistema de salud | 3 corazones, invulnerabilidad con parpadeo, retroceso; salud 0 → Game Over | `Scripts/Player/PlayerHealth.cs` |
 | Reaparición | Tras la muerte vuelve al último checkpoint con salud completa y la cámara reubicada | `PlayerHealth.Respawn()` |
-| Elementos visuales | Pudú animado (8 cuadros), enemigos animados, fogata animada, bandera de meta, decoración | `Art/` |
-| Checkpoints | 2 fogatas (Fogata del Sendero y Tótem del Puente) que se encienden y guardan la reaparición | `Scripts/Level/Checkpoint.cs`, `CheckpointManager.cs` |
+| Elementos visuales | Pudú, zorro travieso y puercoespín animados, zarzamoras, árboles orgánicos (coigües, araucarias, cipreses), arbustos, fogatas con luz 2D, pasarelas rústicas y refugio con manada | `Art/` |
+| Checkpoints | 2 fogatas (Fogata del Sendero y Tótem del Puente) que se encienden con luz cálida 2D y guardan la reaparición | `Scripts/Level/Checkpoint.cs`, `CheckpointManager.cs` |
 | Elementos auditivos | Música ambiental en bucle + 10 efectos (salto, daño, checkpoint, fruto, pisotón, caída, Game Over, reaparición, victoria, clic) | `Scripts/Managers/AudioManager.cs`, `Audio/` |
 
 ## Estructura del proyecto
@@ -70,8 +70,8 @@ los obstáculos, los enemigos, la plataforma móvil, la meta, el audio y el men�
 
 ## Créditos y licencias
 
-- **Programación, diseño de nivel, sprites del pudú, fogata, maqui, fondos y música ambiental**: creación propia para esta actividad.
+- **Programación, diseño de nivel, sprites propios (pudú, zorro travieso, puercoespín, zarzamora, fogata, maqui, terreno húmedo valdiviano, pasarelas de madera, árboles/arbustos orgánicos y fondos panorámicos) y música ambiental**: creación propia para esta actividad.
 - **Kenney** (www.kenney.nl) – licencia **CC0 1.0** (dominio público):
-  - *Pixel Platformer* y *Pixel Platformer Farm Expansion*: tiles, enemigos, corazones, letreros, refugio y decoración.
+  - *Pixel Platformer* y *Pixel Platformer Farm Expansion*: agua, corazones, cercas, letreros, cabaña del refugio y acentos de sotobosque.
   - *Digital Audio*, *Impact Sounds* y *Music Jingles*: efectos de sonido.
 - Fuente **Liberation Sans** (TextMeshPro), licencia SIL OFL.

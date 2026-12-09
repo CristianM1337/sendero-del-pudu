@@ -185,10 +185,21 @@ public class SenderoPlayModeTests
     [UnityTest]
     public IEnumerator Obstaculos_ZarzamorasRestanVida()
     {
-        Teleport(new Vector2(29.9f, 5.8f));
-        yield return new WaitForSeconds(0.6f);
+        // Caminar desde la izquierda hacia las zarzamoras (x = 28..29, y = 6): debe restar vida y empujar hacia atrás (izquierda).
+        Teleport(new Vector2(27.0f, 6.1f));
+        yield return new WaitForSeconds(0.15f);
+        Press(Key.D);
+        float hitX = 0f;
+        for (float t = 0f; t < 1.2f && player.CurrentHealth == 3; t += Time.deltaTime)
+        {
+            hitX = player.transform.position.x;
+            yield return null;
+        }
+        Release();
         Assert.Less(player.CurrentHealth, 3, "Las zarzamoras restan un corazón.");
         Assert.IsFalse(player.IsDead);
+        yield return new WaitForSeconds(0.2f);
+        Assert.Less(player.transform.position.x, hitX, "El empujón de las zarzamoras repele hacia atrás (izquierda), no sobre ellas.");
     }
 
     [UnityTest]
@@ -228,9 +239,22 @@ public class SenderoPlayModeTests
         enemy.speed = 0f;
         float h0 = enemy.transform.localScale.y;
         Teleport(enemy.transform.position + new Vector3(0f, 2.5f));
-        yield return new WaitForSeconds(0.8f);
+        float minY = float.MaxValue;
+        float bouncePeakY = 0f;
+        bool stomped = false;
+        for (float t = 0f; t < 1.0f; t += Time.deltaTime)
+        {
+            if (!stomped && enemy.transform.localScale.y < h0)
+            {
+                stomped = true;
+                minY = player.transform.position.y;
+            }
+            if (stomped) bouncePeakY = Mathf.Max(bouncePeakY, player.transform.position.y);
+            yield return null;
+        }
         Assert.AreEqual(3, player.CurrentHealth, "Pisar al enemigo no hace daño.");
-        Assert.Less(enemy.transform.localScale.y, h0, "El enemigo queda aturdido (aplastado).");
+        Assert.IsTrue(stomped, "El enemigo queda aturdido (aplastado).");
+        Assert.Greater(bouncePeakY, minY + 1.0f, "Al pisar un enemigo, el pudú rebota hacia arriba sin que el corte de salto lo anule.");
     }
 
     [UnityTest]
@@ -251,7 +275,9 @@ public class SenderoPlayModeTests
     {
         int total = Collectible.TotalInLevel;
         Assert.Greater(total, 5, "El nivel tiene frutos opcionales para explorar.");
-        Teleport(new Vector2(17.5f, 6.6f));
+        var firstFruit = Object.FindAnyObjectByType<Collectible>();
+        Assert.IsNotNull(firstFruit);
+        Teleport(firstFruit.transform.position);
         yield return new WaitForSeconds(0.3f);
         Assert.AreEqual(1, Collectible.Collected);
         Assert.AreEqual($"1 / {total}", ui.fruitText.text);
@@ -274,11 +300,15 @@ public class SenderoPlayModeTests
     [UnityTest]
     public IEnumerator Nivel_LlegarAlRefugioMuestraVictoria()
     {
+        // Recolecta un fruto previo para reflejar el contador y ocultar el aviso inicial al ganar.
+        Teleport(new Vector2(167.5f, 8.2f));
+        yield return new WaitForSeconds(0.5f);
         var goal = Object.FindAnyObjectByType<GoalTrigger>();
         Teleport(goal.transform.position + new Vector3(-0.3f, 0.5f));
         yield return new WaitForSeconds(0.6f);
         Assert.IsTrue(ui.victoryPanel.activeSelf, "Al llegar al Punto B aparece la pantalla de victoria.");
         Assert.IsFalse(controller.ControlEnabled);
+        Assert.AreEqual(0f, ui.toastGroup.alpha, 0.01f, "El aviso superior se oculta al mostrar el panel de victoria.");
         Capture("05_victoria.png");
     }
 
@@ -306,7 +336,7 @@ public class SenderoPlayModeTests
     public IEnumerator Interfaz_HUDEnEsquinasYPausa()
     {
         yield return new WaitForSeconds(0.5f);
-        Teleport(new Vector2(36.5f, 4.3f));
+        Teleport(new Vector2(36.0f, 4.3f));
         yield return new WaitForSeconds(1.5f);
         Capture("01_hud_juego.png");
 

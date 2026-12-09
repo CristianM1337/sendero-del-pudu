@@ -81,7 +81,7 @@ SpriteRenderer:
   m_SortingLayer: 4
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 5753762c80c4d074084f98e9801c350f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 3120b0152efcc6c4ab9cfcde6ed9fe38, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -222,7 +222,9 @@ MonoBehaviour:
   stunnedTime: 3
   spriteRenderer: {fileID: 2009607005570331387}
   walkFrames:
-  - {fileID: 21300000, guid: 5753762c80c4d074084f98e9801c350f, type: 3}
-  - {fileID: 21300000, guid: 52630f19010659b4d96c22b1d9b785e9, type: 3}
+  - {fileID: 21300000, guid: 3120b0152efcc6c4ab9cfcde6ed9fe38, type: 3}
+  - {fileID: 21300000, guid: 6602c23cecf827a4cb4bdc1b3d70ce90, type: 3}
+  - {fileID: 21300000, guid: 4b507de619a8d5a4aa0608200fbe0c4a, type: 3}
+  - {fileID: 21300000, guid: 9d9635b2404295e488fbbf0d6c6d62ea, type: 3}
   framesPerSecond: 6
-  spriteFacesLeft: 1
+  spriteFacesLeft: 0
